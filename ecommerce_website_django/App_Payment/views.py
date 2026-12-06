@@ -88,6 +88,10 @@ def complete(request):
 def purchased(request, val_id, tran_id):
     order_qs = Order.objects.filter(user=request.user, ordered=False)
     order = order_qs[0]
+    validation = requests.get('https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php', params={'val_id': val_id, 'store_id': 'abc65843eeac7b73', 'store_passwd': 'abc65843eeac7b73@ssl', 'format': 'json'}, timeout=30).json()
+    if validation.get('status') not in ('VALID', 'VALIDATED') or validation.get('tran_id') != tran_id or Decimal(str(validation.get('amount', '0'))) < Decimal(str(order.get_totals())):
+        messages.warning(request, 'Payment could not be verified!')
+        return redirect('App_Shop:home')
     orderId = tran_id
     order.ordered = True
     order.paymentId = val_id
